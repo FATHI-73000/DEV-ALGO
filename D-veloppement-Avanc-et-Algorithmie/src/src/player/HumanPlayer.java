@@ -9,6 +9,7 @@ import view.InteractionUtilisateur;
 // "extends Player" signifie que HumanPlayer hérite de la classe abstraite Player
 public class HumanPlayer extends Player {
 
+
     // Déclaration d'une variable privée pour stocker le dernier coup joué par l'utilisateur
     // "private" : accessible uniquement dans cette classe
     // "int[]" : tableau d'entiers pour [ligne, colonne]

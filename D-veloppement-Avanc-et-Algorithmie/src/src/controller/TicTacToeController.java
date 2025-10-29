@@ -5,25 +5,35 @@ import model.Player;
 import view.InteractionUtilisateur;
 import view.View;
 
+// Contrôleur du jeu Tic Tac Toe : gère les tours, les coups et la fin de partie
 public class TicTacToeController {
 
-    private TicTacToe game;
-    private Player player1;
-    private Player player2;
-    private InteractionUtilisateur interaction;
+    private TicTacToe game;             // Contient la grille et la logique du jeu
+    private Player player1;             // Joueur 1
+    private Player player2;             // Joueur 2
+    private InteractionUtilisateur interaction; // Sert à interagir avec l’utilisateur
 
-    private Player lastPlayer;   // Pour savoir qui a joué le dernier coup
-    private int[] lastMove;      // Pour garder les coordonnées du dernier coup
+    private Player lastPlayer;          // Mémorise le dernier joueur qui a joué
+    private int[] lastMove;             // Mémorise les coordonnées du dernier coup
 
+    // État actuel du jeu, commence à START
+    // 'state' permet de savoir à quel moment on est dans le déroulement de la partie
+    // Exemple :
+    // - START : début du jeu
+    // - PLAYER1_TURN : c’est le tour du joueur 1
+    // - PLAYER2_TURN : c’est le tour du joueur 2
+    // - GAME_OVER : la partie est terminée
     private GameState state = GameState.START;
 
+    // Différents états possibles du jeu
     private enum GameState {
-        START,
-        PLAYER1_TURN,
-        PLAYER2_TURN,
-        GAME_OVER
+        START,          // Début du jeu
+        PLAYER1_TURN,   // Tour du joueur 1
+        PLAYER2_TURN,   // Tour du joueur 2
+        GAME_OVER       // Fin de la partie
     }
 
+    // Constructeur : initialise le jeu avec les joueurs et l’interaction utilisateur
     public TicTacToeController(TicTacToe game, Player player1, Player player2, InteractionUtilisateur interaction) {
         this.game = game;
         this.player1 = player1;
@@ -31,57 +41,78 @@ public class TicTacToeController {
         this.interaction = interaction;
     }
 
-    // Retourne le joueur courant selon l'état
+    // Retourne le joueur dont c’est le tour en fonction de l’état actuel
     private Player getCurrentPlayer() {
-        switch (state) {
-            case PLAYER1_TURN: return player1;
-            case PLAYER2_TURN: return player2;
-            default: return null;
-        }
+        if (state == GameState.PLAYER1_TURN) return player1;
+        else if (state == GameState.PLAYER2_TURN) return player2;
+        else return null; // START ou GAME_OVER : aucun joueur ne joue
     }
 
-    // Affiche le plateau
+    // Affiche le plateau actuel du jeu
     private void displayBoard() {
-        game.display();
+        game.display(); // Appelle la méthode display() de TicTacToe
     }
 
-    // Joue un tour pour le joueur courant
+    // Fait jouer un tour au joueur donné
     private void playTurn(Player current) {
-        int[] move = game.getMoveFromPlayer(current); // Récupère le coup
-        game.setOwner(move[0], move[1], current);     // Applique le coup
-        lastPlayer = current;                          // Mémorise le joueur
-        lastMove = move;                               // Mémorise le coup
+        // 1️⃣ Demande au joueur son coup (ligne et colonne)
+        int[] move = game.getMoveFromPlayer(current);
+
+        // 2️⃣ Applique le coup sur la grille
+        game.setOwner(move[0], move[1], current);
+
+        // 3️⃣ Mémorise le joueur et son coup pour vérifier l’état après
+        lastPlayer = current;
+        lastMove = move;
+
+        // 4️⃣ Affiche la grille mise à jour
         displayBoard();
     }
 
-    // Boucle principale avec machine à états
+    // ==================== BOUCLE PRINCIPALE DU JEU ====================
     public void play() {
         View.afficherMessage("=== Début du jeu Tic Tac Toe ===");
 
+        // Tant que la partie n’est pas terminée
         while (state != GameState.GAME_OVER) {
-            switch(state) {
-                case START:
-                    displayBoard();
-                    state = GameState.PLAYER1_TURN;
-                    break;
 
-                case PLAYER1_TURN:
-                    playTurn(player1);
-                    state = game.isOver(lastMove[0], lastMove[1], player1) ? GameState.GAME_OVER : GameState.PLAYER2_TURN;
-                    break;
+            if (state == GameState.START) {
+                // Début du jeu : on affiche la grille vide et on passe au joueur 1
+                displayBoard();
+                state = GameState.PLAYER1_TURN;
+            }
+            else if (state == GameState.PLAYER1_TURN) {
+                // Tour du joueur 1
+                playTurn(player1);
 
-                case PLAYER2_TURN:
-                    playTurn(player2);
-                    state = game.isOver(lastMove[0], lastMove[1], player2) ? GameState.GAME_OVER : GameState.PLAYER1_TURN;
-                    break;
+                // Vérifie si la partie est terminée après ce coup
+                if (game.isOver(lastMove[0], lastMove[1], player1)) {
+                    state = GameState.GAME_OVER; // Fin de la partie
+                } else {
+                    state = GameState.PLAYER2_TURN; // Sinon, tour du joueur 2
+                }
+            }
+            else if (state == GameState.PLAYER2_TURN) {
+                // Tour du joueur 2
+                playTurn(player2);
 
-                case GAME_OVER:
-                    if (lastPlayer != null && game.isOver(lastMove[0], lastMove[1], lastPlayer)) {
-                        View.afficherMessage("Fin du jeu ! Le joueur " + lastPlayer.getRepresentation() + " a gagné !");
-                    } else {
-                        View.afficherMessage("Fin du jeu ! Match nul !");
-                    }
-                    return; // Fin de la partie
+                // Vérifie si la partie est terminée après ce coup
+                if (game.isOver(lastMove[0], lastMove[1], player2)) {
+                    state = GameState.GAME_OVER; // Fin de la partie
+                } else {
+                    state = GameState.PLAYER1_TURN; // Sinon, retour au joueur 1
+                }
+            }
+            else if (state == GameState.GAME_OVER) {
+                // La partie est terminée : afficher le résultat
+                if (lastPlayer != null && game.isOver(lastMove[0], lastMove[1], lastPlayer)) {
+                    // Le dernier joueur a gagné
+                    View.afficherMessage("Fin du jeu ! Le joueur " + lastPlayer.getRepresentation() + " a gagné !");
+                } else {
+                    // Match nul
+                    View.afficherMessage("Fin du jeu ! Match nul !");
+                }
+                return; // Quitte la méthode, la partie est terminée
             }
         }
     }
